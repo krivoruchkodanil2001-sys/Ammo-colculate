@@ -1,4 +1,3 @@
-<!DOCTYPE html>
 <html lang="ru" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
@@ -48,6 +47,7 @@
       margin-bottom: 16px;
     }
     h1 { margin: 0; font-size: 1.35rem; }
+    h2 { margin: 0; font-size: 1.1rem; }
     .controls { display: flex; gap: 8px; flex-wrap: wrap; }
     button, input, select {
       font: inherit; border-radius: 10px;
@@ -92,8 +92,36 @@
     }
     .bar { height: 100%; width: 0%; transition: width 0.25s ease, background-color 0.25s ease; }
     .qty-row { display: flex; justify-content: space-between; font-size: 0.92rem; }
+    .spent-row { display: flex; gap: 6px; align-items: center; }
+    .spent-input { width: 96px; padding: 7px 10px; font-size: 0.9rem; }
     .actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .actions button { padding: 7px 10px; font-size: 0.9rem; }
+    .history-panel {
+      margin-top: 22px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .history-head {
+      display: flex; flex-wrap: wrap; gap: 8px;
+      justify-content: space-between; align-items: center;
+      margin-bottom: 10px;
+    }
+    .history-list {
+      list-style: none; margin: 0; padding: 0;
+      display: grid; gap: 8px;
+    }
+    .history-item {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+    }
+    .history-meta { color: var(--muted); font-size: 0.84rem; }
+    .history-spent { font-weight: 700; color: var(--warn); white-space: nowrap; }
     dialog {
       border: 1px solid var(--border); border-radius: 14px;
       background: var(--panel); color: var(--text);
@@ -128,6 +156,14 @@
     </section>
 
     <section class="grid" id="cardsGrid"></section>
+
+    <section class="history-panel" aria-label="История отстрелов">
+      <div class="history-head">
+        <h2>История отстрелов</h2>
+        <button type="button" class="danger" id="clearHistoryBtn">Очистить историю</button>
+      </div>
+      <ul class="history-list" id="historyList"></ul>
+    </section>
   </div>
 
   <dialog id="addDialog">
@@ -149,6 +185,7 @@
 
   <script>
     const STORAGE_KEY = "ammo_sections_v1";
+    const HISTORY_KEY = "ammo_history_v1";
     const THEME_KEY = "ammo_theme_v1";
     const defaults = [
       { id: crypto.randomUUID(), type: "Дробь №5", caliber: "12/70", location: "Сейф, верхняя полка", qty: 42, max: 100 },
@@ -156,26 +193,59 @@
       { id: crypto.randomUUID(), type: "Полуоболочка SP", caliber: ".308 Win", location: "Кейс в багажнике", qty: 18, max: 40 }
     ];
 
-    let items = loadItems();
+    let items = loadJson(STORAGE_KEY, defaults);
+    let history = loadJson(HISTORY_KEY, []);
+
     const grid = document.getElementById("cardsGrid");
+    const historyList = document.getElementById("historyList");
     const searchInput = document.getElementById("searchInput");
     const caliberFilter = document.getElementById("caliberFilter");
     const locationFilter = document.getElementById("locationFilter");
     const dialog = document.getElementById("addDialog");
 
-    function loadItems() {
+    function loadJson(key, fallback) {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return defaults;
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
         const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : defaults;
+        return Array.isArray(parsed) ? parsed : fallback;
       } catch {
-        return defaults;
+        return fallback;
       }
     }
 
     function saveItems() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    function saveHistory() {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+    }
+
+    function recordSpent(item, spent, source = "manual") {
+      if (spent <= 0) return;
+      history.unshift({
+        id: crypto.randomUUID(),
+        date: new Date().toISOString(),
+        section: item.type,
+        caliber: item.caliber,
+        location: item.location,
+        spent,
+        source
+      });
+      saveHistory();
+    }
+
+    function formatDate(iso) {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso;
+      return d.toLocaleString("ru-RU", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
     }
 
     function applyTheme(theme) {
@@ -209,19 +279,63 @@
     }
 
     function adjustQty(id, delta) {
+      let spentToLog = null;
       items = items.map(it => {
         if (it.id !== id) return it;
-        const nextQty = Math.max(0, Math.min(it.max, it.qty + delta));
-        return { ...it, qty: nextQty };
+        const nextQty = Math.max(0, it.qty + delta);
+        const actualSpent = it.qty - nextQty;
+        if (actualSpent > 0) spentToLog = { item: it, spent: actualSpent };
+        const nextMax = Math.max(it.max, nextQty);
+        return { ...it, qty: nextQty, max: nextMax };
       });
+      if (spentToLog) recordSpent(spentToLog.item, spentToLog.spent, "quick");
+      saveItems();
+      render();
+    }
+
+    function spendQty(id) {
+      const input = document.getElementById(`spent-${id}`);
+      if (!input) return;
+      const spent = Math.floor(Number(input.value));
+      if (!Number.isFinite(spent) || spent <= 0) {
+        input.focus();
+        return;
+      }
+
+      const target = items.find(it => it.id === id);
+      if (!target) return;
+
+      const actualSpent = Math.min(target.qty, spent);
+      if (actualSpent <= 0) return;
+
+      target.qty = Math.max(0, target.qty - actualSpent);
+      recordSpent(target, actualSpent, "manual");
       saveItems();
       render();
     }
 
     function removeItem(id) {
+      if (!confirm("Удалить этот раздел?")) return;
       items = items.filter(it => it.id !== id);
       saveItems();
       render();
+    }
+
+    function renderHistory() {
+      if (!history.length) {
+        historyList.innerHTML = '<li class="history-meta">Отстрелов пока не зафиксировано.</li>';
+        return;
+      }
+      historyList.innerHTML = history.map(entry => `
+        <li class="history-item">
+          <div>
+            <strong>${escapeHtml(entry.section)}</strong>
+            <span class="history-meta"> · ${escapeHtml(entry.caliber)} · ${escapeHtml(entry.location)}</span>
+            <div class="history-meta">${escapeHtml(formatDate(entry.date))}</div>
+          </div>
+          <div class="history-spent">-${entry.spent} шт.</div>
+        </li>
+      `).join("");
     }
 
     function render() {
@@ -256,6 +370,18 @@
               <span>Остаток: <strong>${it.qty}</strong> / ${it.max}</span>
               <span>${pct}%</span>
             </div>
+            <div class="spent-row">
+              <input
+                id="spent-${it.id}"
+                class="spent-input"
+                type="number"
+                min="1"
+                max="${it.qty}"
+                placeholder="Отстрел"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();spendQty('${it.id}');}"
+              />
+              <button type="button" class="primary" onclick="spendQty('${it.id}')">Списать</button>
+            </div>
             <div class="actions">
               <button type="button" onclick="adjustQty('${it.id}', -1)">-1</button>
               <button type="button" onclick="adjustQty('${it.id}', -5)">-5</button>
@@ -265,7 +391,17 @@
           </article>
         `;
       }).join("") || '<p style="color:var(--muted)">Разделов не найдено.</p>';
+
+      renderHistory();
     }
+
+    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+      if (!history.length) return;
+      if (!confirm("Очистить всю историю отстрелов?")) return;
+      history = [];
+      saveHistory();
+      renderHistory();
+    });
 
     document.getElementById("openAddBtn").addEventListener("click", () => dialog.showModal());
     document.getElementById("cancelAddBtn").addEventListener("click", () => dialog.close());
@@ -301,5 +437,3 @@
   </script>
 </body>
 </html>
-
-
