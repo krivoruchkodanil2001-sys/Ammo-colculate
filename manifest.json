@@ -1,0 +1,26 @@
+{
+  "name": "Учёт патронов (БК)",
+  "short_name": "Учёт БК",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1a1f1b",
+  "theme_color": "#2f4f38",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%232f4f38'/%3E%3Crect x='74' y='34' width='44' height='74' rx='8' fill='%23d4a359'/%3E%3Crect x='66' y='108' width='60' height='50' rx='6' fill='%23a63a2b'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%232f4f38'/%3E%3Crect x='198' y='90' width='116' height='198' rx='22' fill='%23d4a359'/%3E%3Crect x='176' y='288' width='160' height='134' rx='16' fill='%23a63a2b'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
+
+

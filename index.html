@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Учёт патронов (БК)</title>
+  <meta name="theme-color" content="#2f4f38" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #141815;
+      --panel: #1d231e;
+      --panel-2: #252d26;
+      --text: #eef2ec;
+      --muted: #9aa79c;
+      --border: #333e35;
+      --accent: #4c7c59;
+      --accent-hover: #5d946c;
+      --warn: #d49b35;
+      --danger: #c44536;
+      --ok: #3ea368;
+    }
+    [data-theme="light"] {
+      --bg: #f3f5f2;
+      --panel: #ffffff;
+      --panel-2: #e9eee8;
+      --text: #182019;
+      --muted: #5a675c;
+      --border: #cfd8d0;
+      --accent: #2f5d3b;
+      --accent-hover: #3b7349;
+      --warn: #b87c14;
+      --danger: #b53427;
+      --ok: #257a49;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .app { max-width: 920px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; gap: 12px;
+      justify-content: space-between; align-items: center;
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0; font-size: 1.35rem; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, input, select {
+      font: inherit; border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text);
+      padding: 9px 12px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover { background: var(--accent-hover); }
+    button.danger { background: transparent; border-color: var(--danger); color: var(--danger); }
+    .stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px; margin-bottom: 16px;
+    }
+    .stat {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+    }
+    .stat .label { color: var(--muted); font-size: 0.82rem; }
+    .stat .val { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
+    .filters {
+      display: grid; grid-template-columns: 2fr 1fr 1fr;
+      gap: 8px; margin-bottom: 16px;
+    }
+    @media (max-width: 640px) { .filters { grid-template-columns: 1fr; } }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .type { font-size: 1.08rem; font-weight: 700; }
+    .caliber {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 3px 8px; font-size: 0.85rem; white-space: nowrap;
+    }
+    .location { color: var(--muted); font-size: 0.9rem; }
+    .bar-wrap {
+      background: var(--panel-2); border-radius: 999px;
+      height: 12px; overflow: hidden; border: 1px solid var(--border);
+    }
+    .bar { height: 100%; width: 0%; transition: width 0.25s ease, background-color 0.25s ease; }
+    .qty-row { display: flex; justify-content: space-between; font-size: 0.92rem; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .actions button { padding: 7px 10px; font-size: 0.9rem; }
+    dialog {
+      border: 1px solid var(--border); border-radius: 14px;
+      background: var(--panel); color: var(--text);
+      width: min(440px, 94vw); padding: 18px;
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+    .form-grid { display: grid; gap: 10px; margin: 12px 0; }
+    .form-grid label { display: grid; gap: 4px; font-size: 0.9rem; color: var(--muted); }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Учёт патронов (БК)</h1>
+      <div class="controls">
+        <button class="primary" id="openAddBtn">+ Добавить раздел</button>
+        <button id="themeBtn" type="button">Тема</button>
+      </div>
+    </header>
+
+    <section class="stats">
+      <div class="stat"><div class="label">Всего патронов</div><div class="val" id="totalQty">0</div></div>
+      <div class="stat"><div class="label">Разделов</div><div class="val" id="totalSections">0</div></div>
+      <div class="stat"><div class="label">Малый остаток (≤ 25%)</div><div class="val" id="lowCount">0</div></div>
+    </section>
+
+    <section class="filters">
+      <input id="searchInput" type="search" placeholder="Поиск по типу или месту..." />
+      <select id="caliberFilter"><option value="">Все калибры</option></select>
+      <select id="locationFilter"><option value="">Все места</option></select>
+    </section>
+
+    <section class="grid" id="cardsGrid"></section>
+  </div>
+
+  <dialog id="addDialog">
+    <form method="dialog" id="addForm">
+      <h3>Новый раздел патронов</h3>
+      <div class="form-grid">
+        <label>Тип патрона <input name="type" required placeholder="Дробь №5, Пуля Полева" /></label>
+        <label>Калибр <input name="caliber" required placeholder="12/70, .308 Win" /></label>
+        <label>Где заряжен или лежит <input name="location" required placeholder="Сейф, магазин ружья, патронташ" /></label>
+        <label>Текущее количество <input name="qty" type="number" min="0" value="25" required /></label>
+        <label>Максимум для плашки (100%) <input name="max" type="number" min="1" value="50" required /></label>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" id="cancelAddBtn">Отмена</button>
+        <button class="primary" type="submit">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const STORAGE_KEY = "ammo_sections_v1";
+    const THEME_KEY = "ammo_theme_v1";
+    const defaults = [
+      { id: crypto.randomUUID(), type: "Дробь №5", caliber: "12/70", location: "Сейф, верхняя полка", qty: 42, max: 100 },
+      { id: crypto.randomUUID(), type: "Картечь 8.5", caliber: "12/70", location: "Магазин + патронташ", qty: 4, max: 20 },
+      { id: crypto.randomUUID(), type: "Полуоболочка SP", caliber: ".308 Win", location: "Кейс в багажнике", qty: 18, max: 40 }
+    ];
+
+    let items = loadItems();
+    const grid = document.getElementById("cardsGrid");
+    const searchInput = document.getElementById("searchInput");
+    const caliberFilter = document.getElementById("caliberFilter");
+    const locationFilter = document.getElementById("locationFilter");
+    const dialog = document.getElementById("addDialog");
+
+    function loadItems() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaults;
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : defaults;
+      } catch {
+        return defaults;
+      }
+    }
+
+    function saveItems() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem(THEME_KEY, theme);
+    }
+
+    function updateFilters() {
+      const calibers = [...new Set(items.map(i => i.caliber))].sort();
+      const locations = [...new Set(items.map(i => i.location))].sort();
+      const prevCal = caliberFilter.value;
+      const prevLoc = locationFilter.value;
+
+      caliberFilter.innerHTML = '<option value="">Все калибры</option>' +
+        calibers.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      locationFilter.innerHTML = '<option value="">Все места</option>' +
+        locations.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join("");
+
+      caliberFilter.value = calibers.includes(prevCal) ? prevCal : "";
+      locationFilter.value = locations.includes(prevLoc) ? prevLoc : "";
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function barColor(pct) {
+      if (pct <= 25) return "var(--danger)";
+      if (pct <= 50) return "var(--warn)";
+      return "var(--ok)";
+    }
+
+    function adjustQty(id, delta) {
+      items = items.map(it => {
+        if (it.id !== id) return it;
+        const nextQty = Math.max(0, Math.min(it.max, it.qty + delta));
+        return { ...it, qty: nextQty };
+      });
+      saveItems();
+      render();
+    }
+
+    function removeItem(id) {
+      items = items.filter(it => it.id !== id);
+      saveItems();
+      render();
+    }
+
+    function render() {
+      updateFilters();
+      const q = searchInput.value.trim().toLowerCase();
+      const cal = caliberFilter.value;
+      const loc = locationFilter.value;
+
+      const filtered = items.filter(it =>
+        (!q || it.type.toLowerCase().includes(q) || it.location.toLowerCase().includes(q)) &&
+        (!cal || it.caliber === cal) &&
+        (!loc || it.location === loc)
+      );
+
+      document.getElementById("totalQty").textContent = items.reduce((s, i) => s + i.qty, 0);
+      document.getElementById("totalSections").textContent = items.length;
+      document.getElementById("lowCount").textContent = items.filter(i => (i.qty / Math.max(1, i.max)) <= 0.25).length;
+
+      grid.innerHTML = filtered.map(it => {
+        const pct = Math.max(0, Math.min(100, Math.round((it.qty / Math.max(1, it.max)) * 100)));
+        return `
+          <article class="card">
+            <div class="card-top">
+              <div class="type">${escapeHtml(it.type)}</div>
+              <div class="caliber">${escapeHtml(it.caliber)}</div>
+            </div>
+            <div class="location">Место: ${escapeHtml(it.location)}</div>
+            <div class="bar-wrap">
+              <div class="bar" style="width:${pct}%; background:${barColor(pct)}"></div>
+            </div>
+            <div class="qty-row">
+              <span>Остаток: <strong>${it.qty}</strong> / ${it.max}</span>
+              <span>${pct}%</span>
+            </div>
+            <div class="actions">
+              <button type="button" onclick="adjustQty('${it.id}', -1)">-1</button>
+              <button type="button" onclick="adjustQty('${it.id}', -5)">-5</button>
+              <button type="button" onclick="adjustQty('${it.id}', 5)">+5</button>
+              <button type="button" class="danger" onclick="removeItem('${it.id}')">Удалить</button>
+            </div>
+          </article>
+        `;
+      }).join("") || '<p style="color:var(--muted)">Разделов не найдено.</p>';
+    }
+
+    document.getElementById("openAddBtn").addEventListener("click", () => dialog.showModal());
+    document.getElementById("cancelAddBtn").addEventListener("click", () => dialog.close());
+    document.getElementById("addForm").addEventListener("submit", e => {
+      const fd = new FormData(e.target);
+      const max = Math.max(1, Number(fd.get("max")) || 50);
+      const qty = Math.max(0, Math.min(max, Number(fd.get("qty")) || 0));
+      items.unshift({
+        id: crypto.randomUUID(),
+        type: String(fd.get("type")).trim(),
+        caliber: String(fd.get("caliber")).trim(),
+        location: String(fd.get("location")).trim(),
+        qty,
+        max
+      });
+      saveItems();
+      e.target.reset();
+      dialog.close();
+      render();
+    });
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme");
+      applyTheme(cur === "dark" ? "light" : "dark");
+    });
+
+    searchInput.addEventListener("input", render);
+    caliberFilter.addEventListener("change", render);
+    locationFilter.addEventListener("change", render);
+
+    applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+    render();
+  </script>
+</body>
+</html>
+
+
