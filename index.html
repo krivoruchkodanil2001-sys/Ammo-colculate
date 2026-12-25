@@ -48,7 +48,21 @@
     }
     h1 { margin: 0; font-size: 1.35rem; }
     h2 { margin: 0; font-size: 1.1rem; }
-    .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .version-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
     button, input, select {
       font: inherit; border-radius: 10px;
       border: 1px solid var(--border);
@@ -190,6 +204,7 @@
       <div class="controls">
         <button class="primary" id="openAddBtn">+ Добавить раздел</button>
         <button id="themeBtn" type="button">Тема</button>
+        <span class="version-badge" id="appVersion" title="Версия приложения">v1.2</span>
       </div>
     </header>
 
@@ -243,6 +258,7 @@
   </dialog>
 
   <script>
+    const APP_VERSION = "v1.2";
     const STORAGE_KEY = "ammo_sections_v1";
     const HISTORY_KEY = "ammo_history_v1";
     const THEME_KEY = "ammo_theme_v1";
@@ -673,6 +689,7 @@
     caliberFilter.addEventListener("change", render);
     locationFilter.addEventListener("change", render);
 
+    document.getElementById("appVersion").textContent = APP_VERSION;
     applyTheme(localStorage.getItem(THEME_KEY) || "dark");
     render();
   </script>
