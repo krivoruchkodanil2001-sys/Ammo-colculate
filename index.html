@@ -1,3 +1,4 @@
+<!DOCTYPE html>
 <html lang="ru" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
@@ -5,6 +6,9 @@
   <title>Учёт патронов (БК)</title>
   <meta name="theme-color" content="#2f4f38" />
   <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #141815;
@@ -47,19 +51,22 @@
       margin-bottom: 16px;
     }
     h1 { margin: 0; font-size: 1.35rem; }
-    h2 { margin: 0; font-size: 1.1rem; }
+    h2, h3 { margin: 0; }
+    h2 { font-size: 1.1rem; }
     .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .version-badge {
       display: inline-flex;
       align-items: center;
-      padding: 5px 9px;
-      border-radius: 999px;
+      padding: 5px 10px;
+      border-radius: 6px;
       border: 1px solid var(--border);
       background: var(--panel);
       color: var(--muted);
-      font-size: 0.78rem;
-      font-weight: 700;
-      letter-spacing: 0.03em;
+      font-family: "Black Ops One", Impact, "Arial Black", ui-monospace, monospace;
+      font-size: 0.85rem;
+      font-weight: 400;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
@@ -72,6 +79,7 @@
     button { cursor: pointer; font-weight: 600; }
     button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     button.primary:hover { background: var(--accent-hover); }
+    button.ok-btn { background: transparent; border-color: var(--ok); color: var(--ok); }
     button.danger { background: transparent; border-color: var(--danger); color: var(--danger); }
     .stats {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -151,6 +159,29 @@
       justify-content: space-between; align-items: center;
       margin-bottom: 10px;
     }
+    .history-filters {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 640px) { .history-filters { grid-template-columns: 1fr; } }
+    .history-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .summary-pill {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    .summary-pill strong.spent { color: var(--warn); }
+    .summary-pill strong.restock { color: var(--ok); }
     .history-list {
       list-style: none; margin: 0; padding: 0;
       display: grid; gap: 8px;
@@ -165,6 +196,7 @@
     }
     .history-meta { color: var(--muted); font-size: 0.84rem; }
     .history-spent { font-weight: 700; color: var(--warn); white-space: nowrap; }
+    .history-restock { font-weight: 700; color: var(--ok); white-space: nowrap; }
     dialog {
       border: 1px solid var(--border); border-radius: 14px;
       background: var(--panel); color: var(--text);
@@ -204,7 +236,7 @@
       <div class="controls">
         <button class="primary" id="openAddBtn">+ Добавить раздел</button>
         <button id="themeBtn" type="button">Тема</button>
-        <span class="version-badge" id="appVersion" title="Версия приложения">v1.2</span>
+        <span class="version-badge" id="appVersion" title="Версия приложения">v1.3</span>
       </div>
     </header>
 
@@ -222,18 +254,29 @@
 
     <section class="grid" id="cardsGrid"></section>
 
-    <section class="history-panel" aria-label="История отстрелов">
+    <section class="history-panel" aria-label="История отстрелов и пополнений">
       <div class="history-head">
-        <h2>История отстрелов</h2>
+        <h2>История отстрелов и пополнений</h2>
         <button type="button" class="danger" id="clearHistoryBtn">Очистить историю</button>
       </div>
+      <div class="history-filters">
+        <select id="historySectionFilter"><option value="">Все разделы</option></select>
+        <select id="historyBatchFilter"><option value="">Все партии</option></select>
+        <select id="historyPeriodFilter">
+          <option value="all">За всё время</option>
+          <option value="today">Сегодня</option>
+          <option value="7d">7 дней</option>
+          <option value="30d">30 дней</option>
+        </select>
+      </div>
+      <div class="history-summary" id="historySummary"></div>
       <ul class="history-list" id="historyList"></ul>
     </section>
   </div>
 
   <dialog id="addDialog">
     <form method="dialog" id="addForm">
-      <h3 id="dialogTitle" style="margin-top:0">Новый раздел патронов</h3>
+      <h3 id="dialogTitle">Новый раздел патронов</h3>
       <div class="form-grid">
         <label>Тип патрона <input name="type" required placeholder="Дробь №5, Пуля Полева" /></label>
         <label>Калибр <input name="caliber" required placeholder="12/70, .308 Win" /></label>
@@ -257,8 +300,32 @@
     </form>
   </dialog>
 
+  <dialog id="restockDialog">
+    <form method="dialog" id="restockForm">
+      <h3 id="restockTitle">Пополнение БК</h3>
+      <div class="form-grid">
+        <label id="restockBatchSelectWrap">
+          Партия
+          <select id="restockBatchSelect"></select>
+        </label>
+        <label id="restockNewBatchWrap" style="display:none">
+          Название партии (необязательно)
+          <input id="restockNewBatchName" type="text" placeholder="Например, Партия 12/2026" />
+        </label>
+        <label>
+          Количество для добавления
+          <input id="restockQty" type="number" min="1" value="25" required />
+        </label>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" id="cancelRestockBtn">Отмена</button>
+        <button class="primary" type="submit">Пополнить</button>
+      </div>
+    </form>
+  </dialog>
+
   <script>
-    const APP_VERSION = "v1.2";
+    const APP_VERSION = "v1.3";
     const STORAGE_KEY = "ammo_sections_v1";
     const HISTORY_KEY = "ammo_history_v1";
     const THEME_KEY = "ammo_theme_v1";
@@ -282,9 +349,14 @@
     let items = loadJson(STORAGE_KEY, defaults).map(normalizeItem);
     let history = loadJson(HISTORY_KEY, []);
     let editingId = null;
+    let restockId = null;
 
     const grid = document.getElementById("cardsGrid");
     const historyList = document.getElementById("historyList");
+    const historySummary = document.getElementById("historySummary");
+    const historySectionFilter = document.getElementById("historySectionFilter");
+    const historyBatchFilter = document.getElementById("historyBatchFilter");
+    const historyPeriodFilter = document.getElementById("historyPeriodFilter");
     const searchInput = document.getElementById("searchInput");
     const caliberFilter = document.getElementById("caliberFilter");
     const locationFilter = document.getElementById("locationFilter");
@@ -294,6 +366,14 @@
     const batchRows = document.getElementById("batchRows");
     const qtyInput = addForm.elements.qty;
     const qtyLabel = document.getElementById("qtyLabel");
+    const restockDialog = document.getElementById("restockDialog");
+    const restockForm = document.getElementById("restockForm");
+    const restockTitle = document.getElementById("restockTitle");
+    const restockBatchSelectWrap = document.getElementById("restockBatchSelectWrap");
+    const restockBatchSelect = document.getElementById("restockBatchSelect");
+    const restockNewBatchWrap = document.getElementById("restockNewBatchWrap");
+    const restockNewBatchName = document.getElementById("restockNewBatchName");
+    const restockQty = document.getElementById("restockQty");
 
     function normalizeItem(it) {
       const batches = Array.isArray(it.batches)
@@ -331,8 +411,8 @@
       localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
     }
 
-    function recordSpent(item, spent, source = "manual", batchName = "") {
-      if (spent <= 0) return;
+    function recordEvent(item, deltaQty, kind = "spent", source = "manual", batchName = "") {
+      if (deltaQty <= 0) return;
       history.unshift({
         id: crypto.randomUUID(),
         date: new Date().toISOString(),
@@ -340,7 +420,9 @@
         caliber: item.caliber,
         location: item.location,
         batch: batchName,
-        spent,
+        kind,
+        spent: kind === "spent" ? deltaQty : 0,
+        qty: deltaQty,
         source
       });
       saveHistory();
@@ -446,8 +528,35 @@
       dialog.showModal();
     }
 
+    function openRestockDialog(id) {
+      const target = items.find(it => it.id === id);
+      if (!target) return;
+      restockId = id;
+      restockTitle.textContent = `Пополнение: ${target.type}`;
+      restockQty.value = 25;
+      restockNewBatchName.value = "";
+
+      const hasBatches = Array.isArray(target.batches) && target.batches.length > 0;
+      if (hasBatches) {
+        restockBatchSelectWrap.style.display = "grid";
+        restockNewBatchWrap.style.display = "none";
+        restockBatchSelect.innerHTML =
+          target.batches.map(b => `<option value="${b.id}">${escapeHtml(b.name)} (${b.qty})</option>`).join("") +
+          '<option value="__new__">+ Новая партия...</option>';
+        restockNewBatchWrap.style.display = restockBatchSelect.value === "__new__" ? "grid" : "none";
+      } else {
+        restockBatchSelectWrap.style.display = "none";
+        restockNewBatchWrap.style.display = "grid";
+      }
+      restockDialog.showModal();
+    }
+
+    restockBatchSelect.addEventListener("change", () => {
+      restockNewBatchWrap.style.display = restockBatchSelect.value === "__new__" ? "grid" : "none";
+    });
+
     function adjustQty(id, delta) {
-      let spentToLog = null;
+      let eventToLog = null;
       items = items.map(it => {
         if (it.id !== id) return it;
         let nextBatches = it.batches ? it.batches.map(b => ({ ...b })) : [];
@@ -469,21 +578,27 @@
             const actualSpent = Math.abs(delta) - need;
             if (actualSpent > 0) {
               batchName = used.join(", ");
-              spentToLog = { item: it, spent: actualSpent, batchName };
+              eventToLog = { item: it, delta: actualSpent, kind: "spent", batchName };
             }
           } else {
             nextBatches[0].qty += delta;
+            batchName = nextBatches[0].name;
+            eventToLog = { item: it, delta, kind: "restock", batchName };
           }
           const nextQty = nextBatches.reduce((s, b) => s + b.qty, 0);
           return { ...it, batches: nextBatches, qty: nextQty, max: Math.max(it.max, nextQty) };
         }
 
         const nextQty = Math.max(0, it.qty + delta);
-        const actualSpent = it.qty - nextQty;
-        if (actualSpent > 0) spentToLog = { item: it, spent: actualSpent, batchName: "" };
+        if (delta < 0) {
+          const actualSpent = it.qty - nextQty;
+          if (actualSpent > 0) eventToLog = { item: it, delta: actualSpent, kind: "spent", batchName: "" };
+        } else {
+          eventToLog = { item: it, delta, kind: "restock", batchName: "" };
+        }
         return { ...it, qty: nextQty, max: Math.max(it.max, nextQty) };
       });
-      if (spentToLog) recordSpent(spentToLog.item, spentToLog.spent, "quick", spentToLog.batchName);
+      if (eventToLog) recordEvent(eventToLog.item, eventToLog.delta, eventToLog.kind, "quick", eventToLog.batchName);
       saveItems();
       render();
     }
@@ -509,12 +624,12 @@
         const actualSpent = Math.min(batch.qty, spent);
         batch.qty -= actualSpent;
         target.qty = target.batches.reduce((s, b) => s + b.qty, 0);
-        recordSpent(target, actualSpent, "manual", batch.name);
+        recordEvent(target, actualSpent, "spent", "manual", batch.name);
       } else {
         const actualSpent = Math.min(target.qty, spent);
         if (actualSpent <= 0) return;
         target.qty = Math.max(0, target.qty - actualSpent);
-        recordSpent(target, actualSpent, "manual", "");
+        recordEvent(target, actualSpent, "spent", "manual", "");
       }
 
       saveItems();
@@ -528,22 +643,89 @@
       render();
     }
 
+    function getHistoryKind(entry) {
+      return entry.kind === "restock" ? "restock" : "spent";
+    }
+
+    function getHistoryQty(entry) {
+      const val = Number(entry.qty ?? entry.spent ?? 0);
+      return Number.isFinite(val) ? Math.max(0, Math.floor(val)) : 0;
+    }
+
+    function inPeriod(iso, period) {
+      if (period === "all") return true;
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return true;
+      const now = new Date();
+      if (period === "today") {
+        return d.getFullYear() === now.getFullYear() &&
+               d.getMonth() === now.getMonth() &&
+               d.getDate() === now.getDate();
+      }
+      const days = period === "7d" ? 7 : 30;
+      return (now.getTime() - d.getTime()) <= days * 24 * 60 * 60 * 1000;
+    }
+
+    function updateHistoryFilters() {
+      const sections = [...new Set(history.map(h => h.section).filter(Boolean))].sort();
+      const batches = [...new Set(history.map(h => h.batch).filter(Boolean))].sort();
+      const prevSec = historySectionFilter.value;
+      const prevBatch = historyBatchFilter.value;
+
+      historySectionFilter.innerHTML = '<option value="">Все разделы</option>' +
+        sections.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+      historyBatchFilter.innerHTML = '<option value="">Все партии</option>' +
+        batches.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join("");
+
+      historySectionFilter.value = sections.includes(prevSec) ? prevSec : "";
+      historyBatchFilter.value = batches.includes(prevBatch) ? prevBatch : "";
+    }
+
     function renderHistory() {
-      if (!history.length) {
-        historyList.innerHTML = '<li class="history-meta">Отстрелов пока не зафиксировано.</li>';
+      updateHistoryFilters();
+      const sec = historySectionFilter.value;
+      const batch = historyBatchFilter.value;
+      const period = historyPeriodFilter.value;
+
+      const filtered = history.filter(entry =>
+        (!sec || entry.section === sec) &&
+        (!batch || entry.batch === batch) &&
+        inPeriod(entry.date, period)
+      );
+
+      const totalSpent = filtered
+        .filter(e => getHistoryKind(e) === "spent")
+        .reduce((s, e) => s + getHistoryQty(e), 0);
+      const totalRestock = filtered
+        .filter(e => getHistoryKind(e) === "restock")
+        .reduce((s, e) => s + getHistoryQty(e), 0);
+
+      historySummary.innerHTML = `
+        <span class="summary-pill">Записей: <strong>${filtered.length}</strong></span>
+        <span class="summary-pill">Отстреляно: <strong class="spent">-${totalSpent} шт.</strong></span>
+        <span class="summary-pill">Пополнено: <strong class="restock">+${totalRestock} шт.</strong></span>
+      `;
+
+      if (!filtered.length) {
+        historyList.innerHTML = '<li class="history-meta">Записей по выбранным фильтрам нет.</li>';
         return;
       }
-      historyList.innerHTML = history.map(entry => `
-        <li class="history-item">
-          <div>
-            <strong>${escapeHtml(entry.section)}</strong>
-            <span class="history-meta"> · ${escapeHtml(entry.caliber)} · ${escapeHtml(entry.location)}</span>
-            ${entry.batch ? `<div class="history-meta">Партия: ${escapeHtml(entry.batch)}</div>` : ""}
-            <div class="history-meta">${escapeHtml(formatDate(entry.date))}</div>
-          </div>
-          <div class="history-spent">-${entry.spent} шт.</div>
-        </li>
-      `).join("");
+
+      historyList.innerHTML = filtered.map(entry => {
+        const isRestock = getHistoryKind(entry) === "restock";
+        const qty = getHistoryQty(entry);
+        return `
+          <li class="history-item">
+            <div>
+              <strong>${escapeHtml(entry.section)}</strong>
+              <span class="history-meta"> · ${escapeHtml(entry.caliber)} · ${escapeHtml(entry.location)}</span>
+              ${entry.batch ? `<div class="history-meta">Партия: ${escapeHtml(entry.batch)}</div>` : ""}
+              <div class="history-meta">${escapeHtml(formatDate(entry.date))}</div>
+            </div>
+            <div class="${isRestock ? "history-restock" : "history-spent"}">${isRestock ? "+" : "-"}${qty} шт.</div>
+          </li>
+        `;
+      }).join("");
     }
 
     function render() {
@@ -619,9 +801,9 @@
               <button type="button" class="primary" onclick="spendQty('${it.id}')">Списать</button>
             </div>
             <div class="actions">
+              <button type="button" class="ok-btn" onclick="openRestockDialog('${it.id}')">+ Пополнить</button>
               <button type="button" onclick="adjustQty('${it.id}', -1)">-1</button>
               <button type="button" onclick="adjustQty('${it.id}', -5)">-5</button>
-              <button type="button" onclick="adjustQty('${it.id}', 5)">+5</button>
               <button type="button" onclick="openEditDialog('${it.id}')">Изменить</button>
               <button type="button" class="danger" onclick="removeItem('${it.id}')">Удалить</button>
             </div>
@@ -634,7 +816,7 @@
 
     document.getElementById("clearHistoryBtn").addEventListener("click", () => {
       if (!history.length) return;
-      if (!confirm("Очистить всю историю отстрелов?")) return;
+      if (!confirm("Очистить всю историю отстрелов и пополнений?")) return;
       history = [];
       saveHistory();
       renderHistory();
@@ -643,6 +825,47 @@
     document.getElementById("openAddBtn").addEventListener("click", openAddDialog);
     document.getElementById("cancelAddBtn").addEventListener("click", () => dialog.close());
     document.getElementById("addBatchRowBtn").addEventListener("click", () => addBatchRow("", 0));
+    document.getElementById("cancelRestockBtn").addEventListener("click", () => restockDialog.close());
+
+    restockForm.addEventListener("submit", e => {
+      e.preventDefault();
+      const addQty = Math.floor(Number(restockQty.value));
+      if (!Number.isFinite(addQty) || addQty <= 0 || !restockId) return;
+
+      const target = items.find(it => it.id === restockId);
+      if (!target) return;
+
+      let batchName = "";
+      if (target.batches && target.batches.length) {
+        if (restockBatchSelect.value === "__new__") {
+          batchName = restockNewBatchName.value.trim() || `Партия ${new Date().toLocaleDateString("ru-RU")}`;
+          target.batches.push({ id: crypto.randomUUID(), name: batchName, qty: addQty });
+        } else {
+          const batch = target.batches.find(b => b.id === restockBatchSelect.value) || target.batches[0];
+          batch.qty += addQty;
+          batchName = batch.name;
+        }
+        target.qty = target.batches.reduce((s, b) => s + b.qty, 0);
+      } else {
+        batchName = restockNewBatchName.value.trim();
+        if (batchName) {
+          target.batches = [
+            { id: crypto.randomUUID(), name: "Основной остаток", qty: target.qty },
+            { id: crypto.randomUUID(), name: batchName, qty: addQty }
+          ];
+          target.qty = target.batches.reduce((s, b) => s + b.qty, 0);
+        } else {
+          target.qty += addQty;
+        }
+      }
+
+      target.max = Math.max(target.max, target.qty);
+      recordEvent(target, addQty, "restock", "modal", batchName);
+      saveItems();
+      restockId = null;
+      restockDialog.close();
+      render();
+    });
 
     addForm.addEventListener("submit", e => {
       const fd = new FormData(e.target);
@@ -688,6 +911,9 @@
     searchInput.addEventListener("input", render);
     caliberFilter.addEventListener("change", render);
     locationFilter.addEventListener("change", render);
+    historySectionFilter.addEventListener("change", renderHistory);
+    historyBatchFilter.addEventListener("change", renderHistory);
+    historyPeriodFilter.addEventListener("change", renderHistory);
 
     document.getElementById("appVersion").textContent = APP_VERSION;
     applyTheme(localStorage.getItem(THEME_KEY) || "dark");
