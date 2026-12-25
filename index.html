@@ -92,8 +92,37 @@
     }
     .bar { height: 100%; width: 0%; transition: width 0.25s ease, background-color 0.25s ease; }
     .qty-row { display: flex; justify-content: space-between; font-size: 0.92rem; }
-    .spent-row { display: flex; gap: 6px; align-items: center; }
-    .spent-input { width: 96px; padding: 7px 10px; font-size: 0.9rem; }
+    .batches-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+    }
+    .batches-box summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-weight: 600;
+      user-select: none;
+    }
+    .batches-list {
+      list-style: none;
+      margin: 8px 0 0;
+      padding: 0;
+      display: grid;
+      gap: 4px;
+    }
+    .batches-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      border-top: 1px dashed var(--border);
+      padding-top: 4px;
+    }
+    .batches-list li:first-child { border-top: none; padding-top: 0; }
+    .spent-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .spent-input { width: 92px; padding: 7px 10px; font-size: 0.9rem; }
+    .batch-select { flex: 1; min-width: 120px; padding: 7px 10px; font-size: 0.88rem; }
     .actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .actions button { padding: 7px 10px; font-size: 0.9rem; }
     .history-panel {
@@ -125,11 +154,32 @@
     dialog {
       border: 1px solid var(--border); border-radius: 14px;
       background: var(--panel); color: var(--text);
-      width: min(440px, 94vw); padding: 18px;
+      width: min(460px, 94vw); max-height: 92vh; overflow-y: auto; padding: 18px;
     }
     dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
     .form-grid { display: grid; gap: 10px; margin: 12px 0; }
     .form-grid label { display: grid; gap: 4px; font-size: 0.9rem; color: var(--muted); }
+    .batch-editor {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      background: var(--panel-2);
+      display: grid;
+      gap: 8px;
+    }
+    .batch-editor-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 0.9rem; color: var(--text); font-weight: 600;
+    }
+    .batch-editor-head button { padding: 5px 10px; font-size: 0.85rem; }
+    .batch-row {
+      display: grid;
+      grid-template-columns: 1fr 90px auto;
+      gap: 6px;
+      align-items: center;
+    }
+    .batch-row input { padding: 7px 10px; font-size: 0.88rem; }
+    .batch-row button { padding: 7px 10px; font-size: 0.88rem; }
     .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
   </style>
 </head>
@@ -150,7 +200,7 @@
     </section>
 
     <section class="filters">
-      <input id="searchInput" type="search" placeholder="Поиск по типу или месту..." />
+      <input id="searchInput" type="search" placeholder="Поиск по типу, месту или партии..." />
       <select id="caliberFilter"><option value="">Все калибры</option></select>
       <select id="locationFilter"><option value="">Все места</option></select>
     </section>
@@ -168,13 +218,22 @@
 
   <dialog id="addDialog">
     <form method="dialog" id="addForm">
-      <h3>Новый раздел патронов</h3>
+      <h3 id="dialogTitle" style="margin-top:0">Новый раздел патронов</h3>
       <div class="form-grid">
         <label>Тип патрона <input name="type" required placeholder="Дробь №5, Пуля Полева" /></label>
         <label>Калибр <input name="caliber" required placeholder="12/70, .308 Win" /></label>
         <label>Где заряжен или лежит <input name="location" required placeholder="Сейф, магазин ружья, патронташ" /></label>
-        <label>Текущее количество <input name="qty" type="number" min="0" value="25" required /></label>
+        <label id="qtyLabel">Текущее количество <input name="qty" type="number" min="0" value="25" required /></label>
         <label>Максимум для плашки (100%) <input name="max" type="number" min="1" value="50" required /></label>
+
+        <div class="batch-editor">
+          <div class="batch-editor-head">
+            <span>Партии в разделе</span>
+            <button type="button" id="addBatchRowBtn">+ Партия</button>
+          </div>
+          <div id="batchRows" style="display:grid; gap:6px"></div>
+          <div class="history-meta" id="batchHint">Если добавить партии, общий остаток посчитается автоматически по их сумме.</div>
+        </div>
       </div>
       <div class="dialog-actions">
         <button type="button" id="cancelAddBtn">Отмена</button>
@@ -188,13 +247,25 @@
     const HISTORY_KEY = "ammo_history_v1";
     const THEME_KEY = "ammo_theme_v1";
     const defaults = [
-      { id: crypto.randomUUID(), type: "Дробь №5", caliber: "12/70", location: "Сейф, верхняя полка", qty: 42, max: 100 },
-      { id: crypto.randomUUID(), type: "Картечь 8.5", caliber: "12/70", location: "Магазин + патронташ", qty: 4, max: 20 },
-      { id: crypto.randomUUID(), type: "Полуоболочка SP", caliber: ".308 Win", location: "Кейс в багажнике", qty: 18, max: 40 }
+      {
+        id: crypto.randomUUID(),
+        type: "Дробь №5",
+        caliber: "12/70",
+        location: "Сейф, верхняя полка",
+        qty: 42,
+        max: 100,
+        batches: [
+          { id: crypto.randomUUID(), name: "Партия 12/2024", qty: 22 },
+          { id: crypto.randomUUID(), name: "Партия 03/2025", qty: 20 }
+        ]
+      },
+      { id: crypto.randomUUID(), type: "Картечь 8.5", caliber: "12/70", location: "Магазин + патронташ", qty: 4, max: 20, batches: [] },
+      { id: crypto.randomUUID(), type: "Полуоболочка SP", caliber: ".308 Win", location: "Кейс в багажнике", qty: 18, max: 40, batches: [] }
     ];
 
-    let items = loadJson(STORAGE_KEY, defaults);
+    let items = loadJson(STORAGE_KEY, defaults).map(normalizeItem);
     let history = loadJson(HISTORY_KEY, []);
+    let editingId = null;
 
     const grid = document.getElementById("cardsGrid");
     const historyList = document.getElementById("historyList");
@@ -202,6 +273,28 @@
     const caliberFilter = document.getElementById("caliberFilter");
     const locationFilter = document.getElementById("locationFilter");
     const dialog = document.getElementById("addDialog");
+    const addForm = document.getElementById("addForm");
+    const dialogTitle = document.getElementById("dialogTitle");
+    const batchRows = document.getElementById("batchRows");
+    const qtyInput = addForm.elements.qty;
+    const qtyLabel = document.getElementById("qtyLabel");
+
+    function normalizeItem(it) {
+      const batches = Array.isArray(it.batches)
+        ? it.batches
+            .filter(b => b && String(b.name || "").trim())
+            .map(b => ({
+              id: b.id || crypto.randomUUID(),
+              name: String(b.name).trim(),
+              qty: Math.max(0, Math.floor(Number(b.qty) || 0))
+            }))
+        : [];
+      const qty = batches.length
+        ? batches.reduce((s, b) => s + b.qty, 0)
+        : Math.max(0, Math.floor(Number(it.qty) || 0));
+      const max = Math.max(1, Math.floor(Number(it.max) || 50), qty);
+      return { ...it, qty, max, batches };
+    }
 
     function loadJson(key, fallback) {
       try {
@@ -222,7 +315,7 @@
       localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
     }
 
-    function recordSpent(item, spent, source = "manual") {
+    function recordSpent(item, spent, source = "manual", batchName = "") {
       if (spent <= 0) return;
       history.unshift({
         id: crypto.randomUUID(),
@@ -230,6 +323,7 @@
         section: item.type,
         caliber: item.caliber,
         location: item.location,
+        batch: batchName,
         spent,
         source
       });
@@ -278,17 +372,102 @@
       return "var(--ok)";
     }
 
+    function syncQtyFromBatchInputs() {
+      const rows = [...batchRows.querySelectorAll(".batch-row")];
+      if (!rows.length) {
+        qtyInput.readOnly = false;
+        qtyLabel.style.opacity = "1";
+        return;
+      }
+      const sum = rows.reduce((s, r) => s + Math.max(0, Math.floor(Number(r.querySelector(".b-qty").value) || 0)), 0);
+      qtyInput.value = sum;
+      qtyInput.readOnly = true;
+      qtyLabel.style.opacity = "0.75";
+    }
+
+    function addBatchRow(name = "", qty = 0, id = crypto.randomUUID()) {
+      const row = document.createElement("div");
+      row.className = "batch-row";
+      row.dataset.id = id;
+      row.innerHTML = `
+        <input type="text" class="b-name" placeholder="Название партии" value="${escapeHtml(name)}" required />
+        <input type="number" class="b-qty" min="0" value="${qty}" required />
+        <button type="button" class="danger" title="Убрать партию">×</button>
+      `;
+      row.querySelector(".b-qty").addEventListener("input", syncQtyFromBatchInputs);
+      row.querySelector("button").addEventListener("click", () => {
+        row.remove();
+        syncQtyFromBatchInputs();
+      });
+      batchRows.appendChild(row);
+      syncQtyFromBatchInputs();
+    }
+
+    function openAddDialog() {
+      editingId = null;
+      dialogTitle.textContent = "Новый раздел патронов";
+      addForm.reset();
+      addForm.elements.qty.value = 25;
+      addForm.elements.max.value = 50;
+      batchRows.innerHTML = "";
+      syncQtyFromBatchInputs();
+      dialog.showModal();
+    }
+
+    function openEditDialog(id) {
+      const target = items.find(it => it.id === id);
+      if (!target) return;
+      editingId = id;
+      dialogTitle.textContent = "Редактировать раздел";
+      addForm.elements.type.value = target.type;
+      addForm.elements.caliber.value = target.caliber;
+      addForm.elements.location.value = target.location;
+      addForm.elements.qty.value = target.qty;
+      addForm.elements.max.value = target.max;
+      batchRows.innerHTML = "";
+      (target.batches || []).forEach(b => addBatchRow(b.name, b.qty, b.id));
+      syncQtyFromBatchInputs();
+      dialog.showModal();
+    }
+
     function adjustQty(id, delta) {
       let spentToLog = null;
       items = items.map(it => {
         if (it.id !== id) return it;
+        let nextBatches = it.batches ? it.batches.map(b => ({ ...b })) : [];
+        let batchName = "";
+
+        if (nextBatches.length) {
+          if (delta < 0) {
+            let need = Math.abs(delta);
+            const used = [];
+            for (const b of nextBatches) {
+              if (need <= 0) break;
+              const take = Math.min(b.qty, need);
+              if (take > 0) {
+                b.qty -= take;
+                need -= take;
+                used.push(`${b.name} (${take})`);
+              }
+            }
+            const actualSpent = Math.abs(delta) - need;
+            if (actualSpent > 0) {
+              batchName = used.join(", ");
+              spentToLog = { item: it, spent: actualSpent, batchName };
+            }
+          } else {
+            nextBatches[0].qty += delta;
+          }
+          const nextQty = nextBatches.reduce((s, b) => s + b.qty, 0);
+          return { ...it, batches: nextBatches, qty: nextQty, max: Math.max(it.max, nextQty) };
+        }
+
         const nextQty = Math.max(0, it.qty + delta);
         const actualSpent = it.qty - nextQty;
-        if (actualSpent > 0) spentToLog = { item: it, spent: actualSpent };
-        const nextMax = Math.max(it.max, nextQty);
-        return { ...it, qty: nextQty, max: nextMax };
+        if (actualSpent > 0) spentToLog = { item: it, spent: actualSpent, batchName: "" };
+        return { ...it, qty: nextQty, max: Math.max(it.max, nextQty) };
       });
-      if (spentToLog) recordSpent(spentToLog.item, spentToLog.spent, "quick");
+      if (spentToLog) recordSpent(spentToLog.item, spentToLog.spent, "quick", spentToLog.batchName);
       saveItems();
       render();
     }
@@ -305,11 +484,23 @@
       const target = items.find(it => it.id === id);
       if (!target) return;
 
-      const actualSpent = Math.min(target.qty, spent);
-      if (actualSpent <= 0) return;
+      if (target.batches && target.batches.length) {
+        const sel = document.getElementById(`batch-${id}`);
+        const batchId = sel ? sel.value : target.batches[0].id;
+        const batch = target.batches.find(b => b.id === batchId) || target.batches[0];
+        if (!batch || batch.qty <= 0) return;
 
-      target.qty = Math.max(0, target.qty - actualSpent);
-      recordSpent(target, actualSpent, "manual");
+        const actualSpent = Math.min(batch.qty, spent);
+        batch.qty -= actualSpent;
+        target.qty = target.batches.reduce((s, b) => s + b.qty, 0);
+        recordSpent(target, actualSpent, "manual", batch.name);
+      } else {
+        const actualSpent = Math.min(target.qty, spent);
+        if (actualSpent <= 0) return;
+        target.qty = Math.max(0, target.qty - actualSpent);
+        recordSpent(target, actualSpent, "manual", "");
+      }
+
       saveItems();
       render();
     }
@@ -331,6 +522,7 @@
           <div>
             <strong>${escapeHtml(entry.section)}</strong>
             <span class="history-meta"> · ${escapeHtml(entry.caliber)} · ${escapeHtml(entry.location)}</span>
+            ${entry.batch ? `<div class="history-meta">Партия: ${escapeHtml(entry.batch)}</div>` : ""}
             <div class="history-meta">${escapeHtml(formatDate(entry.date))}</div>
           </div>
           <div class="history-spent">-${entry.spent} шт.</div>
@@ -344,11 +536,12 @@
       const cal = caliberFilter.value;
       const loc = locationFilter.value;
 
-      const filtered = items.filter(it =>
-        (!q || it.type.toLowerCase().includes(q) || it.location.toLowerCase().includes(q)) &&
-        (!cal || it.caliber === cal) &&
-        (!loc || it.location === loc)
-      );
+      const filtered = items.filter(it => {
+        const inBatches = (it.batches || []).some(b => b.name.toLowerCase().includes(q));
+        return (!q || it.type.toLowerCase().includes(q) || it.location.toLowerCase().includes(q) || inBatches) &&
+               (!cal || it.caliber === cal) &&
+               (!loc || it.location === loc);
+      });
 
       document.getElementById("totalQty").textContent = items.reduce((s, i) => s + i.qty, 0);
       document.getElementById("totalSections").textContent = items.length;
@@ -356,6 +549,31 @@
 
       grid.innerHTML = filtered.map(it => {
         const pct = Math.max(0, Math.min(100, Math.round((it.qty / Math.max(1, it.max)) * 100)));
+        const hasBatches = it.batches && it.batches.length > 0;
+        const batchesHtml = hasBatches
+          ? `
+            <details class="batches-box">
+              <summary>Партии (${it.batches.length})</summary>
+              <ul class="batches-list">
+                ${it.batches.map(b => `
+                  <li>
+                    <span>${escapeHtml(b.name)}</span>
+                    <strong>${b.qty} шт.</strong>
+                  </li>
+                `).join("")}
+              </ul>
+            </details>
+          `
+          : "";
+
+        const batchSelectHtml = hasBatches
+          ? `
+            <select id="batch-${it.id}" class="batch-select" title="Партия для списания">
+              ${it.batches.map(b => `<option value="${b.id}" ${b.qty === 0 ? "disabled" : ""}>${escapeHtml(b.name)} (${b.qty})</option>`).join("")}
+            </select>
+          `
+          : "";
+
         return `
           <article class="card">
             <div class="card-top">
@@ -370,7 +588,9 @@
               <span>Остаток: <strong>${it.qty}</strong> / ${it.max}</span>
               <span>${pct}%</span>
             </div>
+            ${batchesHtml}
             <div class="spent-row">
+              ${batchSelectHtml}
               <input
                 id="spent-${it.id}"
                 class="spent-input"
@@ -386,6 +606,7 @@
               <button type="button" onclick="adjustQty('${it.id}', -1)">-1</button>
               <button type="button" onclick="adjustQty('${it.id}', -5)">-5</button>
               <button type="button" onclick="adjustQty('${it.id}', 5)">+5</button>
+              <button type="button" onclick="openEditDialog('${it.id}')">Изменить</button>
               <button type="button" class="danger" onclick="removeItem('${it.id}')">Удалить</button>
             </div>
           </article>
@@ -403,22 +624,42 @@
       renderHistory();
     });
 
-    document.getElementById("openAddBtn").addEventListener("click", () => dialog.showModal());
+    document.getElementById("openAddBtn").addEventListener("click", openAddDialog);
     document.getElementById("cancelAddBtn").addEventListener("click", () => dialog.close());
-    document.getElementById("addForm").addEventListener("submit", e => {
+    document.getElementById("addBatchRowBtn").addEventListener("click", () => addBatchRow("", 0));
+
+    addForm.addEventListener("submit", e => {
       const fd = new FormData(e.target);
-      const max = Math.max(1, Number(fd.get("max")) || 50);
-      const qty = Math.max(0, Math.min(max, Number(fd.get("qty")) || 0));
-      items.unshift({
-        id: crypto.randomUUID(),
+      const batches = [...batchRows.querySelectorAll(".batch-row")]
+        .map(row => ({
+          id: row.dataset.id || crypto.randomUUID(),
+          name: row.querySelector(".b-name").value.trim(),
+          qty: Math.max(0, Math.floor(Number(row.querySelector(".b-qty").value) || 0))
+        }))
+        .filter(b => b.name);
+
+      const rawQty = batches.length
+        ? batches.reduce((s, b) => s + b.qty, 0)
+        : Math.max(0, Math.floor(Number(fd.get("qty")) || 0));
+      const max = Math.max(1, Math.floor(Number(fd.get("max")) || 50), rawQty);
+
+      const payload = {
         type: String(fd.get("type")).trim(),
         caliber: String(fd.get("caliber")).trim(),
         location: String(fd.get("location")).trim(),
-        qty,
-        max
-      });
+        qty: rawQty,
+        max,
+        batches
+      };
+
+      if (editingId) {
+        items = items.map(it => it.id === editingId ? { ...it, ...payload } : it);
+      } else {
+        items.unshift({ id: crypto.randomUUID(), ...payload });
+      }
+
       saveItems();
-      e.target.reset();
+      editingId = null;
       dialog.close();
       render();
     });
