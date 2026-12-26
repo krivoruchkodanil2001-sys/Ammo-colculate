@@ -236,7 +236,7 @@
       <div class="controls">
         <button class="primary" id="openAddBtn">+ Добавить раздел</button>
         <button id="themeBtn" type="button">Тема</button>
-        <span class="version-badge" id="appVersion" title="Версия приложения">v1.3</span>
+        <span class="version-badge" id="appVersion" title="Версия приложения">v1.4</span>
       </div>
     </header>
 
@@ -325,7 +325,7 @@
   </dialog>
 
   <script>
-    const APP_VERSION = "v1.3";
+    const APP_VERSION = "v1.4";
     const STORAGE_KEY = "ammo_sections_v1";
     const HISTORY_KEY = "ammo_history_v1";
     const THEME_KEY = "ammo_theme_v1";
@@ -555,54 +555,6 @@
       restockNewBatchWrap.style.display = restockBatchSelect.value === "__new__" ? "grid" : "none";
     });
 
-    function adjustQty(id, delta) {
-      let eventToLog = null;
-      items = items.map(it => {
-        if (it.id !== id) return it;
-        let nextBatches = it.batches ? it.batches.map(b => ({ ...b })) : [];
-        let batchName = "";
-
-        if (nextBatches.length) {
-          if (delta < 0) {
-            let need = Math.abs(delta);
-            const used = [];
-            for (const b of nextBatches) {
-              if (need <= 0) break;
-              const take = Math.min(b.qty, need);
-              if (take > 0) {
-                b.qty -= take;
-                need -= take;
-                used.push(`${b.name} (${take})`);
-              }
-            }
-            const actualSpent = Math.abs(delta) - need;
-            if (actualSpent > 0) {
-              batchName = used.join(", ");
-              eventToLog = { item: it, delta: actualSpent, kind: "spent", batchName };
-            }
-          } else {
-            nextBatches[0].qty += delta;
-            batchName = nextBatches[0].name;
-            eventToLog = { item: it, delta, kind: "restock", batchName };
-          }
-          const nextQty = nextBatches.reduce((s, b) => s + b.qty, 0);
-          return { ...it, batches: nextBatches, qty: nextQty, max: Math.max(it.max, nextQty) };
-        }
-
-        const nextQty = Math.max(0, it.qty + delta);
-        if (delta < 0) {
-          const actualSpent = it.qty - nextQty;
-          if (actualSpent > 0) eventToLog = { item: it, delta: actualSpent, kind: "spent", batchName: "" };
-        } else {
-          eventToLog = { item: it, delta, kind: "restock", batchName: "" };
-        }
-        return { ...it, qty: nextQty, max: Math.max(it.max, nextQty) };
-      });
-      if (eventToLog) recordEvent(eventToLog.item, eventToLog.delta, eventToLog.kind, "quick", eventToLog.batchName);
-      saveItems();
-      render();
-    }
-
     function spendQty(id) {
       const input = document.getElementById(`spent-${id}`);
       if (!input) return;
@@ -802,8 +754,6 @@
             </div>
             <div class="actions">
               <button type="button" class="ok-btn" onclick="openRestockDialog('${it.id}')">+ Пополнить</button>
-              <button type="button" onclick="adjustQty('${it.id}', -1)">-1</button>
-              <button type="button" onclick="adjustQty('${it.id}', -5)">-5</button>
               <button type="button" onclick="openEditDialog('${it.id}')">Изменить</button>
               <button type="button" class="danger" onclick="removeItem('${it.id}')">Удалить</button>
             </div>
