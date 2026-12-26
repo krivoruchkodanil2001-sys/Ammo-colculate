@@ -45,6 +45,11 @@
       color: var(--text);
       padding: 16px;
     }
+    /* Блокировка прокрутки основного меню, пока открыто любое модальное окно */
+    body:has(dialog[open]) {
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
     .app { max-width: 920px; margin: 0 auto; }
     header {
       display: flex; flex-wrap: wrap; gap: 12px;
@@ -333,6 +338,7 @@
       border: 1px solid var(--border); border-radius: 14px;
       background: var(--panel); color: var(--text);
       width: min(460px, 94vw); max-height: 92vh; overflow-y: auto; padding: 18px;
+      overscroll-behavior: contain;
     }
     dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
     .form-grid { display: grid; gap: 10px; margin: 12px 0; }
@@ -382,7 +388,7 @@
       <div class="header-top">
         <div class="brand">
           <h1>AMMO COLCULATOR</h1>
-          <span class="version-badge" id="appVersion" title="Версия приложения">v1.5</span>
+          <span class="version-badge" id="appVersion" title="Версия приложения">v1.5.1</span>
         </div>
         <button id="themeBtn" type="button" class="theme-icon-btn" title="Переключить тему" aria-label="Переключить тему">🌙</button>
       </div>
@@ -508,8 +514,28 @@
     <ul class="history-list" id="historyList"></ul>
   </dialog>
 
+  <!-- Модальное окно выбора партии при добавлении патронов в ленту -->
+  <dialog id="beltBatchDialog" style="width: min(420px, 94vw);">
+    <form method="dialog" id="beltBatchForm">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <h3 id="beltBatchTitle">Выберите партию</h3>
+        <button type="button" class="icon-close" id="closeBeltBatchBtn" title="Закрыть" aria-label="Закрыть">&times;</button>
+      </div>
+      <div class="form-grid">
+        <label>
+          Партия патронов
+          <select id="beltBatchSelect"></select>
+        </label>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" id="cancelBeltBatchBtn">Отмена</button>
+        <button type="submit" class="primary">Добавить в ленту</button>
+      </div>
+    </form>
+  </dialog>
+
   <script>
-    const APP_VERSION = "v1.5";
+    const APP_VERSION = "v1.5.1";
     const STORAGE_KEY = "ammo_sections_v1";
     const HISTORY_KEY = "ammo_history_v1";
     const THEME_KEY = "ammo_theme_v1";
@@ -577,6 +603,37 @@
     const confirmOkBtn = document.getElementById("confirmOkBtn");
     const beltsDialog = document.getElementById("beltsDialog");
     const historyDialog = document.getElementById("historyDialog");
+    const beltBatchDialog = document.getElementById("beltBatchDialog");
+    const beltBatchForm = document.getElementById("beltBatchForm");
+    const beltBatchTitle = document.getElementById("beltBatchTitle");
+    const beltBatchSelect = document.getElementById("beltBatchSelect");
+    let pendingBeltAdd = null;
+
+    document.getElementById("closeBeltBatchBtn").addEventListener("click", () => {
+      pendingBeltAdd = null;
+      beltBatchDialog.close();
+    });
+    document.getElementById("cancelBeltBatchBtn").addEventListener("click", () => {
+      pendingBeltAdd = null;
+      beltBatchDialog.close();
+    });
+    beltBatchDialog.addEventListener("click", e => {
+      if (e.target === beltBatchDialog) {
+        pendingBeltAdd = null;
+        beltBatchDialog.close();
+      }
+    });
+    beltBatchForm.addEventListener("submit", e => {
+      e.preventDefault();
+      if (!pendingBeltAdd) return;
+      const { beltId, ammoId } = pendingBeltAdd;
+      const selectedOpt = beltBatchSelect.options[beltBatchSelect.selectedIndex];
+      const batchId = beltBatchSelect.value || "";
+      const batchName = batchId ? (selectedOpt?.dataset.name || "") : "";
+      pendingBeltAdd = null;
+      beltBatchDialog.close();
+      commitBeltSequenceStep(beltId, ammoId, batchId, batchName);
+    });
 
     document.getElementById("openBeltsBtn").addEventListener("click", () => {
       renderBelts();
@@ -960,7 +1017,31 @@
       const ammoInfo = items.find(i => i.id === ammoId);
       if (!ammoInfo) return;
 
-      const existingStep = belt.sequence.find(s => s.ammoId === ammoId);
+      // Если у патронов есть партии — открываем всплывающее окно выбора партии
+      if (Array.isArray(ammoInfo.batches) && ammoInfo.batches.length > 0) {
+        pendingBeltAdd = { beltId, ammoId };
+        beltBatchTitle.textContent = `Партия: ${ammoInfo.type}`;
+        beltBatchSelect.innerHTML =
+          ammoInfo.batches.map(b =>
+            `<option value="${escapeHtml(b.id)}" data-name="${escapeHtml(b.name)}">${escapeHtml(b.name)} (${b.qty} шт.)</option>`
+          ).join("") +
+          `<option value="" data-name="">Без указания партии</option>`;
+        beltBatchDialog.showModal();
+        return;
+      }
+
+      commitBeltSequenceStep(beltId, ammoId, "", "");
+    }
+
+    function commitBeltSequenceStep(beltId, ammoId, batchId = "", batchName = "") {
+      const belt = belts.find(b => b.id === beltId);
+      if (!belt) return;
+      const ammoInfo = items.find(i => i.id === ammoId);
+      if (!ammoInfo) return;
+
+      const existingStep = belt.sequence.find(s =>
+        s.ammoId === ammoId && (s.batchId || "") === (batchId || "")
+      );
       if (existingStep) {
         existingStep.count += 1;
       } else {
@@ -968,6 +1049,8 @@
           id: crypto.randomUUID(),
           ammoId: ammoId,
           ammoType: ammoInfo.type,
+          batchId: batchId || "",
+          batchName: batchName || "",
           count: 1
         });
       }
@@ -1063,10 +1146,11 @@
 
         const sequencePills = belt.sequence.map((step, idx) => {
           const color = getAmmoColor(step.ammoId);
+          const batchLabel = step.batchName ? ` · ${escapeHtml(step.batchName)}` : "";
           return `
             <span class="seq-item">
               <span class="seq-dot" style="background:${color}"></span>
-              ${escapeHtml(step.ammoType)} (${step.count})
+              ${escapeHtml(step.ammoType)}${batchLabel} (${step.count})
               <button type="button" onclick="removeFromBeltSequence('${belt.id}', ${idx})" title="Удалить из последовательности">&times;</button>
             </span>
           `;
