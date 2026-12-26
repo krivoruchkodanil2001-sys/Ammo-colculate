@@ -1,9 +1,10 @@
+```html
 <!DOCTYPE html>
 <html lang="ru" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Учёт патронов (БК)</title>
+  <title>AMMO COLCULATOR</title>
   <meta name="theme-color" content="#2f4f38" />
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -50,25 +51,48 @@
       justify-content: space-between; align-items: center;
       margin-bottom: 16px;
     }
-    h1 { margin: 0; font-size: 1.35rem; }
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      font-family: "Black Ops One", Impact, "Arial Black", sans-serif;
+      font-weight: 400;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
     h2, h3 { margin: 0; }
     h2 { font-size: 1.1rem; }
-    .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: center; width: 100%; }
+    .header-top { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px; }
+    .theme-icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      font-size: 1.15rem;
+      line-height: 1;
+      border-radius: 10px;
+    }
+    .add-slot-wrap { margin-bottom: 16px; }
+    .add-slot-btn { width: 100%; padding: 12px 16px; font-size: 1rem; }
+    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
     .version-badge {
       display: inline-flex;
       align-items: center;
-      padding: 5px 10px;
+      padding: 4px 9px;
       border-radius: 6px;
       border: 1px solid var(--border);
       background: var(--panel);
       color: var(--muted);
       font-family: "Black Ops One", Impact, "Arial Black", ui-monospace, monospace;
-      font-size: 0.85rem;
+      font-size: 0.8rem;
       font-weight: 400;
       letter-spacing: 0.08em;
       text-transform: uppercase;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
+      opacity: 0.9;
     }
     button, input, select {
       font: inherit; border-radius: 10px;
@@ -147,12 +171,118 @@
     .batch-select { flex: 1; min-width: 120px; padding: 7px 10px; font-size: 0.88rem; }
     .actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .actions button { padding: 7px 10px; font-size: 0.9rem; }
-    .history-panel {
-      margin-top: 22px;
-      background: var(--panel);
+
+    /* Блок интерактивных лент */
+    .belts-head {
+      display: flex; flex-wrap: wrap; gap: 8px;
+      justify-content: space-between; align-items: center;
+      margin-bottom: 14px;
+    }
+    .belts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 12px;
+    }
+    .belt-card {
+      background: var(--panel-2);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .belt-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .belt-name { font-weight: 700; font-size: 0.95rem; }
+    .belt-meta { font-size: 0.78rem; color: var(--muted); }
+    .belt-slots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 8px;
+      background: var(--bg);
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      min-height: 44px;
+    }
+    .belt-stick {
+      font-family: ui-monospace, monospace;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--muted);
+      width: 14px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 3px;
+      opacity: 0.25;
+      transition: all 0.15s ease;
+    }
+    .belt-stick.active {
+      opacity: 1;
+      color: #fff;
+    }
+    .belt-controls {
+      display: grid;
+      gap: 6px;
+    }
+    .sequence-manager {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .seq-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 0.78rem;
+    }
+    .seq-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .seq-item button {
+      padding: 0 4px;
+      border: none;
+      background: none;
+      color: var(--danger);
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .belt-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+      align-items: center;
+    }
+    .belt-actions select, .belt-actions button {
+      padding: 6px 8px;
+      font-size: 0.82rem;
+    }
+    .belt-presets {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .belt-presets button {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      background: var(--bg);
+    }
+    .belt-presets button:hover {
+      border-color: var(--accent);
+      color: var(--text);
     }
     .history-head {
       display: flex; flex-wrap: wrap; gap: 8px;
@@ -197,6 +327,8 @@
     .history-meta { color: var(--muted); font-size: 0.84rem; }
     .history-spent { font-weight: 700; color: var(--warn); white-space: nowrap; }
     .history-restock { font-weight: 700; color: var(--ok); white-space: nowrap; }
+
+    /* Модальные окна */
     dialog {
       border: 1px solid var(--border); border-radius: 14px;
       background: var(--panel); color: var(--text);
@@ -227,18 +359,42 @@
     .batch-row input { padding: 7px 10px; font-size: 0.88rem; }
     .batch-row button { padding: 7px 10px; font-size: 0.88rem; }
     .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+    .icon-close {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 8px;
+      font-size: 1.35rem;
+      line-height: 1;
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid var(--border);
+    }
+    .icon-close:hover { color: var(--text); background: var(--panel-2); }
   </style>
 </head>
 <body>
   <div class="app">
     <header>
-      <h1>Учёт патронов (БК)</h1>
+      <div class="header-top">
+        <div class="brand">
+          <h1>AMMO COLCULATOR</h1>
+          <span class="version-badge" id="appVersion" title="Версия приложения">v1.5</span>
+        </div>
+        <button id="themeBtn" type="button" class="theme-icon-btn" title="Переключить тему" aria-label="Переключить тему">🌙</button>
+      </div>
       <div class="controls">
-        <button class="primary" id="openAddBtn">+ Добавить раздел</button>
-        <button id="themeBtn" type="button">Тема</button>
-        <span class="version-badge" id="appVersion" title="Версия приложения">v1.4</span>
+        <button type="button" id="openBeltsBtn">Ленты</button>
+        <button type="button" id="openHistoryBtn">История</button>
       </div>
     </header>
+
+    <div class="add-slot-wrap">
+      <button class="primary add-slot-btn" id="openAddBtn">+ Добавить слот</button>
+    </div>
 
     <section class="stats">
       <div class="stat"><div class="label">Всего патронов</div><div class="val" id="totalQty">0</div></div>
@@ -253,27 +409,9 @@
     </section>
 
     <section class="grid" id="cardsGrid"></section>
-
-    <section class="history-panel" aria-label="История отстрелов и пополнений">
-      <div class="history-head">
-        <h2>История отстрелов и пополнений</h2>
-        <button type="button" class="danger" id="clearHistoryBtn">Очистить историю</button>
-      </div>
-      <div class="history-filters">
-        <select id="historySectionFilter"><option value="">Все разделы</option></select>
-        <select id="historyBatchFilter"><option value="">Все партии</option></select>
-        <select id="historyPeriodFilter">
-          <option value="all">За всё время</option>
-          <option value="today">Сегодня</option>
-          <option value="7d">7 дней</option>
-          <option value="30d">30 дней</option>
-        </select>
-      </div>
-      <div class="history-summary" id="historySummary"></div>
-      <ul class="history-list" id="historyList"></ul>
-    </section>
   </div>
 
+  <!-- Диалог добавления/редактирования раздела -->
   <dialog id="addDialog">
     <form method="dialog" id="addForm">
       <h3 id="dialogTitle">Новый раздел патронов</h3>
@@ -300,6 +438,7 @@
     </form>
   </dialog>
 
+  <!-- Диалог пополнения -->
   <dialog id="restockDialog">
     <form method="dialog" id="restockForm">
       <h3 id="restockTitle">Пополнение БК</h3>
@@ -324,11 +463,62 @@
     </form>
   </dialog>
 
+  <!-- Встроенное модальное окно подтверждения (вместо confirm()) -->
+  <dialog id="confirmDialog">
+    <h3 id="confirmTitle">Подтверждение</h3>
+    <p id="confirmMessage" style="color:var(--muted); margin: 12px 0;">Вы уверены?</p>
+    <div class="dialog-actions">
+      <button type="button" id="confirmCancelBtn">Отмена</button>
+      <button type="button" class="danger" id="confirmOkBtn">Удалить</button>
+    </div>
+  </dialog>
+
+  <!-- Отдельное модальное окно для интерактивных лент -->
+  <dialog id="beltsDialog" style="width: min(760px, 96vw);">
+    <div class="belts-head" style="margin-bottom: 12px;">
+      <h3>Интерактивные ленты</h3>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button type="button" class="primary" id="addBeltBtn">+ Добавить ленту</button>
+        <button type="button" class="icon-close" id="closeBeltsBtn" title="Закрыть" aria-label="Закрыть">&times;</button>
+      </div>
+    </div>
+    <div class="belts-grid" id="beltsGrid"></div>
+  </dialog>
+
+  <!-- Отдельное модальное окно для истории отстрелов и пополнений -->
+  <dialog id="historyDialog" style="width: min(720px, 96vw);">
+    <div class="history-head" style="margin-bottom: 12px;">
+      <h3>История отстрелов и пополнений</h3>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button type="button" class="danger" id="clearHistoryBtn">Очистить историю</button>
+        <button type="button" class="icon-close" id="closeHistoryBtn" title="Закрыть" aria-label="Закрыть">&times;</button>
+      </div>
+    </div>
+    <div class="history-filters">
+      <select id="historySectionFilter"><option value="">Все разделы</option></select>
+      <select id="historyBatchFilter"><option value="">Все партии</option></select>
+      <select id="historyPeriodFilter">
+        <option value="all">За всё время</option>
+        <option value="today">Сегодня</option>
+        <option value="7d">7 дней</option>
+        <option value="30d">30 дней</option>
+      </select>
+    </div>
+    <div class="history-summary" id="historySummary"></div>
+    <ul class="history-list" id="historyList"></ul>
+  </dialog>
+
   <script>
-    const APP_VERSION = "v1.4";
+    const APP_VERSION = "v1.5";
     const STORAGE_KEY = "ammo_sections_v1";
     const HISTORY_KEY = "ammo_history_v1";
     const THEME_KEY = "ammo_theme_v1";
+    const BELTS_KEY = "ammo_belts_v1";
+    const BELT_SLOTS = 100;
+
+    // Палитра цветов для визуального различия типов патронов в ленте
+    const AMMO_COLORS = ["#3ea368", "#d49b35", "#3b82f6", "#c44536", "#a855f7", "#14b8a6", "#f97316"];
+
     const defaults = [
       {
         id: crypto.randomUUID(),
@@ -346,11 +536,18 @@
       { id: crypto.randomUUID(), type: "Полуоболочка SP", caliber: ".308 Win", location: "Кейс в багажнике", qty: 18, max: 40, batches: [] }
     ];
 
+    // Загрузка и нормализация данных из localStorage
     let items = loadJson(STORAGE_KEY, defaults).map(normalizeItem);
     let history = loadJson(HISTORY_KEY, []);
+    let belts = loadJson(BELTS_KEY, [
+      { id: crypto.randomUUID(), name: "Лента №1", sequence: [], items: new Array(BELT_SLOTS).fill(null) }
+    ]).map(normalizeBelt);
+
     let editingId = null;
     let restockId = null;
+    let confirmCallback = null;
 
+    // Ссылки на DOM-элементы
     const grid = document.getElementById("cardsGrid");
     const historyList = document.getElementById("historyList");
     const historySummary = document.getElementById("historySummary");
@@ -360,6 +557,7 @@
     const searchInput = document.getElementById("searchInput");
     const caliberFilter = document.getElementById("caliberFilter");
     const locationFilter = document.getElementById("locationFilter");
+    const beltsGrid = document.getElementById("beltsGrid");
     const dialog = document.getElementById("addDialog");
     const addForm = document.getElementById("addForm");
     const dialogTitle = document.getElementById("dialogTitle");
@@ -374,6 +572,50 @@
     const restockNewBatchWrap = document.getElementById("restockNewBatchWrap");
     const restockNewBatchName = document.getElementById("restockNewBatchName");
     const restockQty = document.getElementById("restockQty");
+    const confirmDialog = document.getElementById("confirmDialog");
+    const confirmMessage = document.getElementById("confirmMessage");
+    const confirmOkBtn = document.getElementById("confirmOkBtn");
+    const beltsDialog = document.getElementById("beltsDialog");
+    const historyDialog = document.getElementById("historyDialog");
+
+    document.getElementById("openBeltsBtn").addEventListener("click", () => {
+      renderBelts();
+      beltsDialog.showModal();
+    });
+    document.getElementById("closeBeltsBtn").addEventListener("click", () => beltsDialog.close());
+    // Закрытие окна лент по клику на фон вокруг него
+    beltsDialog.addEventListener("click", e => {
+      if (e.target === beltsDialog) beltsDialog.close();
+    });
+
+    document.getElementById("openHistoryBtn").addEventListener("click", () => {
+      renderHistory();
+      historyDialog.showModal();
+    });
+    document.getElementById("closeHistoryBtn").addEventListener("click", () => historyDialog.close());
+    // Закрытие окна истории по клику на фон вокруг него
+    historyDialog.addEventListener("click", e => {
+      if (e.target === historyDialog) historyDialog.close();
+    });
+
+    function askConfirm(message, okText, onConfirm) {
+      confirmMessage.textContent = message;
+      confirmOkBtn.textContent = okText || "Подтвердить";
+      confirmCallback = onConfirm;
+      confirmDialog.showModal();
+    }
+
+    document.getElementById("confirmCancelBtn").addEventListener("click", () => {
+      confirmCallback = null;
+      confirmDialog.close();
+    });
+
+    confirmOkBtn.addEventListener("click", () => {
+      const fn = confirmCallback;
+      confirmCallback = null;
+      confirmDialog.close();
+      if (typeof fn === "function") fn();
+    });
 
     function normalizeItem(it) {
       const batches = Array.isArray(it.batches)
@@ -392,6 +634,24 @@
       return { ...it, qty, max, batches };
     }
 
+    function normalizeBelt(b) {
+      const sequence = Array.isArray(b.sequence) ? b.sequence : [];
+      const itemsArr = Array.isArray(b.items) ? b.items.slice(0, BELT_SLOTS) : [];
+      while (itemsArr.length < BELT_SLOTS) itemsArr.push(null);
+      return {
+        id: b.id || crypto.randomUUID(),
+        name: b.name || "Лента",
+        sequence,
+        items: itemsArr
+      };
+    }
+
+    function getAmmoColor(ammoId) {
+      const idx = items.findIndex(it => it.id === ammoId);
+      if (idx === -1) return "var(--ok)";
+      return AMMO_COLORS[idx % AMMO_COLORS.length];
+    }
+
     function loadJson(key, fallback) {
       try {
         const raw = localStorage.getItem(key);
@@ -403,13 +663,9 @@
       }
     }
 
-    function saveItems() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-    }
-
-    function saveHistory() {
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
-    }
+    function saveItems() { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }
+    function saveHistory() { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); }
+    function saveBelts() { localStorage.setItem(BELTS_KEY, JSON.stringify(belts)); }
 
     function recordEvent(item, deltaQty, kind = "spent", source = "manual", batchName = "") {
       if (deltaQty <= 0) return;
@@ -443,6 +699,12 @@
     function applyTheme(theme) {
       document.documentElement.setAttribute("data-theme", theme);
       localStorage.setItem(THEME_KEY, theme);
+      const btn = document.getElementById("themeBtn");
+      if (btn) {
+        btn.textContent = theme === "dark" ? "🌙" : "☀️";
+        btn.title = theme === "dark" ? "Включить светлую тему" : "Включить тёмную тему";
+        btn.setAttribute("aria-label", btn.title);
+      }
     }
 
     function updateFilters() {
@@ -589,15 +851,14 @@
     }
 
     function removeItem(id) {
-      if (!confirm("Удалить этот раздел?")) return;
-      items = items.filter(it => it.id !== id);
-      saveItems();
-      render();
+      askConfirm("Удалить этот раздел патронов?", "Удалить", () => {
+        items = items.filter(it => it.id !== id);
+        saveItems();
+        render();
+      });
     }
 
-    function getHistoryKind(entry) {
-      return entry.kind === "restock" ? "restock" : "spent";
-    }
+    function getHistoryKind(entry) { return entry.kind === "restock" ? "restock" : "spent"; }
 
     function getHistoryQty(entry) {
       const val = Number(entry.qty ?? entry.spent ?? 0);
@@ -678,6 +939,181 @@
           </li>
         `;
       }).join("");
+    }
+
+    // --- ЛОГИКА ИНТЕРАКТИВНЫХ ЛЕНТ ---
+    document.getElementById("addBeltBtn").addEventListener("click", () => {
+      belts.push({
+        id: crypto.randomUUID(),
+        name: `Лента №${belts.length + 1}`,
+        sequence: [],
+        items: new Array(BELT_SLOTS).fill(null)
+      });
+      saveBelts();
+      renderBelts();
+    });
+
+    function addToBeltSequence(beltId, ammoId) {
+      if (!ammoId) return;
+      const belt = belts.find(b => b.id === beltId);
+      if (!belt) return;
+      const ammoInfo = items.find(i => i.id === ammoId);
+      if (!ammoInfo) return;
+
+      const existingStep = belt.sequence.find(s => s.ammoId === ammoId);
+      if (existingStep) {
+        existingStep.count += 1;
+      } else {
+        belt.sequence.push({
+          id: crypto.randomUUID(),
+          ammoId: ammoId,
+          ammoType: ammoInfo.type,
+          count: 1
+        });
+      }
+      applyBeltSequence(belt);
+      saveBelts();
+      renderBelts();
+    }
+
+    function removeFromBeltSequence(beltId, itemIdx) {
+      const belt = belts.find(b => b.id === beltId);
+      if (!belt) return;
+
+      belt.sequence.splice(itemIdx, 1);
+      applyBeltSequence(belt);
+      saveBelts();
+      renderBelts();
+    }
+
+    // Применение пресета очерёдности (1/1, 2/1, 3/1)
+    function applyBeltPreset(beltId, firstCount, secondCount) {
+      const belt = belts.find(b => b.id === beltId);
+      if (!belt) return;
+
+      if (belt.sequence.length >= 2) {
+        belt.sequence[0].count = firstCount;
+        belt.sequence[1].count = secondCount;
+      } else {
+        const firstAmmo = belt.sequence[0]?.ammoId || items[0]?.id;
+        const secondAmmo = items.find(i => i.id !== firstAmmo)?.id || firstAmmo;
+        if (!firstAmmo) return;
+
+        const firstInfo = items.find(i => i.id === firstAmmo);
+        const secondInfo = items.find(i => i.id === secondAmmo);
+
+        belt.sequence = [
+          {
+            id: crypto.randomUUID(),
+            ammoId: firstAmmo,
+            ammoType: firstInfo ? firstInfo.type : "Тип 1",
+            count: firstCount
+          },
+          {
+            id: crypto.randomUUID(),
+            ammoId: secondAmmo,
+            ammoType: secondInfo ? secondInfo.type : "Тип 2",
+            count: secondCount
+          }
+        ];
+      }
+
+      applyBeltSequence(belt);
+      saveBelts();
+      renderBelts();
+    }
+
+    function applyBeltSequence(belt) {
+      if (!belt.sequence || belt.sequence.length === 0) {
+        belt.items = new Array(BELT_SLOTS).fill(null);
+        return;
+      }
+
+      const newItems = new Array(BELT_SLOTS).fill(null);
+      let currentIdx = 0;
+      let stepIndex = 0;
+      let stepCount = 0;
+
+      while (currentIdx < newItems.length) {
+        const step = belt.sequence[stepIndex % belt.sequence.length];
+        const targetCount = Math.max(1, Math.floor(Number(step.count) || 1));
+        newItems[currentIdx] = step.ammoId;
+        currentIdx++;
+        stepCount++;
+
+        if (stepCount >= targetCount) {
+          stepCount = 0;
+          stepIndex++;
+        }
+      }
+      belt.items = newItems;
+    }
+
+    function deleteBelt(beltId) {
+      askConfirm("Удалить эту ленту?", "Удалить", () => {
+        belts = belts.filter(b => b.id !== beltId);
+        saveBelts();
+        renderBelts();
+      });
+    }
+
+    function renderBelts() {
+      beltsGrid.innerHTML = belts.map(belt => {
+        const ammoOptions = items.map(it => `<option value="${it.id}">${escapeHtml(it.type)} (${escapeHtml(it.caliber)})</option>`).join("");
+
+        const sequencePills = belt.sequence.map((step, idx) => {
+          const color = getAmmoColor(step.ammoId);
+          return `
+            <span class="seq-item">
+              <span class="seq-dot" style="background:${color}"></span>
+              ${escapeHtml(step.ammoType)} (${step.count})
+              <button type="button" onclick="removeFromBeltSequence('${belt.id}', ${idx})" title="Удалить из последовательности">&times;</button>
+            </span>
+          `;
+        }).join("");
+
+        const sticksHtml = belt.items.map(slotId => {
+          if (!slotId) {
+            return `<span class="belt-stick" title="Пустой слот">|</span>`;
+          }
+          const ammo = items.find(i => i.id === slotId);
+          const color = getAmmoColor(slotId);
+          const title = ammo ? `${escapeHtml(ammo.type)} (${escapeHtml(ammo.caliber)})` : "Удалённый тип";
+          return `<span class="belt-stick active" style="background:${color}" title="${title}">|</span>`;
+        }).join("");
+
+        return `
+          <div class="belt-card">
+            <div class="belt-header">
+              <div>
+                <span class="belt-name">${escapeHtml(belt.name)}</span>
+                <span class="belt-meta"> · ${belt.items.length} сл.</span>
+              </div>
+              <button type="button" class="danger" onclick="deleteBelt('${belt.id}')">Удалить</button>
+            </div>
+            <div class="belt-slots">
+              ${sticksHtml}
+            </div>
+            <div class="belt-controls">
+              <div class="sequence-manager">
+                ${sequencePills || '<span class="history-meta">Последовательность не задана</span>'}
+              </div>
+              <div class="belt-presets">
+                <span class="belt-meta">Очерёдность:</span>
+                <button type="button" onclick="applyBeltPreset('${belt.id}', 1, 1)">1/1</button>
+                <button type="button" onclick="applyBeltPreset('${belt.id}', 2, 1)">2/1</button>
+                <button type="button" onclick="applyBeltPreset('${belt.id}', 3, 1)">3/1</button>
+              </div>
+            </div>
+            <div class="belt-actions">
+              <select onchange="addToBeltSequence('${belt.id}', this.value); this.value='';">
+                <option value="">+ Добавить в порядок</option>
+                ${ammoOptions}
+              </select>
+            </div>
+          </div>
+        `;
+      }).join("") || '<p style="color:var(--muted)">Ленты не добавлены.</p>';
     }
 
     function render() {
@@ -761,15 +1197,17 @@
         `;
       }).join("") || '<p style="color:var(--muted)">Разделов не найдено.</p>';
 
-      renderHistory();
+      if (historyDialog.open) renderHistory();
+      if (beltsDialog.open) renderBelts();
     }
 
     document.getElementById("clearHistoryBtn").addEventListener("click", () => {
       if (!history.length) return;
-      if (!confirm("Очистить всю историю отстрелов и пополнений?")) return;
-      history = [];
-      saveHistory();
-      renderHistory();
+      askConfirm("Очистить всю историю отстрелов и пополнений?", "Очистить", () => {
+        history = [];
+        saveHistory();
+        renderHistory();
+      });
     });
 
     document.getElementById("openAddBtn").addEventListener("click", openAddDialog);
@@ -818,6 +1256,7 @@
     });
 
     addForm.addEventListener("submit", e => {
+      e.preventDefault();
       const fd = new FormData(e.target);
       const batches = [...batchRows.querySelectorAll(".batch-row")]
         .map(row => ({
@@ -868,6 +1307,14 @@
     document.getElementById("appVersion").textContent = APP_VERSION;
     applyTheme(localStorage.getItem(THEME_KEY) || "dark");
     render();
+
+    // Регистрация Service Worker для установки и оффлайн-работы (PWA)
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
+```
